@@ -22,6 +22,7 @@ import { EraserManager } from '@/lib/canvas/eraser-manager';
 import { ConnectorManager } from '@/lib/canvas/connectors';
 import { debounce } from '@/lib/utils/debounce';
 import { getElementsInSelectionBox } from '@/lib/canvas/hit-test';
+import { getEnclosedLooseTextIds } from '@/lib/canvas/selection';
 import { hitTestPoint, hitTestConnectorHandles } from '@/lib/canvas/hit-testing';
 import { extractRawCoalescedPoints } from '@/lib/input/pointer-utils';
 import { gestureHandler } from '@/lib/input/gesture-handler';
@@ -1605,7 +1606,9 @@ export function Canvas() {
         dragStartElementPositions.current = {};
         const liveElements = useCanvasStore.getState().elements;
         let bMinX = Infinity, bMinY = Infinity, bMaxX = -Infinity, bMaxY = -Infinity;
-        useCanvasStore.getState().selectedIds.forEach(id => {
+        const movingIds = new Set(useCanvasStore.getState().selectedIds);
+        getEnclosedLooseTextIds(liveElements, movingIds).forEach((id) => movingIds.add(id));
+        movingIds.forEach(id => {
           const el = liveElements[id];
           if (!el) return;
           dragStartElementPositions.current[id] = { x: el.x, y: el.y };

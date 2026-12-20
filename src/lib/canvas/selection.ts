@@ -1,4 +1,34 @@
-import { WhiteboardElement } from '@/types';
+import { ShapeType, TextElement, WhiteboardElement } from '@/types';
+
+/** Include older, unbound text that sits entirely inside a selected figure. */
+export function getEnclosedLooseTextIds(
+  elements: Record<string, WhiteboardElement>,
+  selectedIds: Iterable<string>
+): string[] {
+  const containers = Array.from(selectedIds)
+    .map((id) => elements[id])
+    .filter((el): el is WhiteboardElement => !!el && ![
+      ShapeType.TEXT, ShapeType.FREEHAND, ShapeType.CONNECTOR,
+      ShapeType.LINE, ShapeType.ARROW, ShapeType.IMAGE,
+      ShapeType.ICON, ShapeType.STICKY,
+    ].includes(el.type));
+  if (containers.length === 0) return [];
+
+  return Object.values(elements)
+    .filter((el): el is TextElement => el.type === ShapeType.TEXT && !(el as TextElement).containerId && !el.locked)
+    .filter((text) => containers.some((shape) => {
+      const left = Math.min(shape.x, shape.x + shape.width);
+      const right = Math.max(shape.x, shape.x + shape.width);
+      const top = Math.min(shape.y, shape.y + shape.height);
+      const bottom = Math.max(shape.y, shape.y + shape.height);
+      const textLeft = Math.min(text.x, text.x + text.width);
+      const textRight = Math.max(text.x, text.x + text.width);
+      const textTop = Math.min(text.y, text.y + text.height);
+      const textBottom = Math.max(text.y, text.y + text.height);
+      return textLeft >= left && textRight <= right && textTop >= top && textBottom <= bottom;
+    }))
+    .map((text) => text.id);
+}
 
 export interface TransformHandle {
   type: 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'rotate';

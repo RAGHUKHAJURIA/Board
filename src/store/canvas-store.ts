@@ -5,6 +5,7 @@ import { enableMapSet } from 'immer';
 import { WhiteboardElement, ConnectorElement, Viewport, Tool, ShapeType, IconElement, FreehandElement, ImageElement, TextElement, StickyElement, StyleProperties, Point } from '@/types';
 import type { CanvasInputMode, InputModeState } from '@/types/input';
 import { getElementBBox } from '@/lib/utils/geometry';
+import { getEnclosedLooseTextIds } from '@/lib/canvas/selection';
 import { STICKY_COLORS, STICKY_INK, STICKY_DOT_SIZE } from '@/lib/canvas/sticky';
 import { ConnectorManager } from '@/lib/canvas/connectors';
 import { ConnectorHandleHit } from '@/lib/canvas/hit-testing';
@@ -561,6 +562,7 @@ export const useCanvasStore = create<CanvasState>()(
 
       // A label has no life of its own — deleting the shape deletes its text.
       const doomed = new Set(ids);
+      getEnclosedLooseTextIds(state.elements, doomed).forEach((id) => doomed.add(id));
       Object.values(state.elements).forEach((el) => {
         if (el.type === ShapeType.TEXT) {
           const containerId = (el as TextElement).containerId;
@@ -746,6 +748,7 @@ export const useCanvasStore = create<CanvasState>()(
 
     copy: () => set((state) => {
       const copiedIds = new Set(state.selectedIds);
+      getEnclosedLooseTextIds(state.elements, copiedIds).forEach((id) => copiedIds.add(id));
       Object.values(state.elements).forEach((el) => {
         if (el.type === ShapeType.TEXT) {
           const containerId = (el as TextElement).containerId;

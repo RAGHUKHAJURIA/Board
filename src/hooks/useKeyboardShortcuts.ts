@@ -5,6 +5,7 @@ import { useCanvasStore } from '@/store/canvas-store';
 import { useUIStore } from '@/store/ui-store';
 import { exportToJSON, pickAndParseScene } from '@/lib/export/json';
 import { ShapeType } from '@/types';
+import { getEnclosedLooseTextIds } from '@/lib/canvas/selection';
 
 export function useKeyboardShortcuts() {
   const setTool = useCanvasStore(state => state.setTool);
@@ -142,7 +143,9 @@ export function useKeyboardShortcuts() {
           const nudge = isShift ? 10 : 1;
           const dx = key === 'arrowright' ? nudge : key === 'arrowleft' ? -nudge : 0;
           const dy = key === 'arrowdown' ? nudge : key === 'arrowup' ? -nudge : 0;
-          Array.from(selectedIds).forEach(id => {
+          const movingIds = new Set(selectedIds);
+          getEnclosedLooseTextIds(elements, movingIds).forEach((id) => movingIds.add(id));
+          movingIds.forEach(id => {
             const el = elements[id];
             if (el) updateElement(id, { x: el.x + dx, y: el.y + dy });
           });
