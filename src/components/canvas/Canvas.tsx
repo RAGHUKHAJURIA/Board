@@ -58,6 +58,8 @@ export function Canvas() {
   // Live stroke draws here, on its own layer, so an in-progress stroke never
   // forces a repaint of the whole board (see the native pointer handlers).
   const overlayRef = useRef<HTMLCanvasElement>(null);
+  const pastePreviewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const placingCopyRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const elements = useCanvasStore(state => state.elements);
@@ -1066,48 +1068,9 @@ export function Canvas() {
     };
   }, []);
 
-  // Keyboard shortcuts
+  // Paste images from the system clipboard. Board shortcuts live in
+  // useKeyboardShortcuts, so Delete and Escape run only once.
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      // Skip if a text input is focused
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-
-      switch (e.key) {
-        case 'Escape':
-          // Deselect all and return to select tool
-          clearSelection();
-          setTool('select');
-          break;
-
-        case 'Delete':
-        case 'Backspace': {
-          // Delete selected elements
-          const ids = Array.from(useCanvasStore.getState().selectedIds);
-          if (ids.length > 0) {
-            saveSnapshot();
-            deleteElements(ids);
-          }
-          break;
-        }
-
-        case 'v':
-        case 'V':
-          if (!e.metaKey && !e.ctrlKey) {
-            setTool('select');
-          }
-          break;
-
-        case 'a':
-        case 'A':
-          if (e.metaKey || e.ctrlKey) {
-            e.preventDefault();
-            useCanvasStore.getState().selectAll();
-          }
-          break;
-      }
-    };
-
     const onPaste = async (e: ClipboardEvent) => {
       // Skip if a text input is focused
       const tag = (e.target as HTMLElement)?.tagName;
@@ -1139,13 +1102,11 @@ export function Canvas() {
       }
     };
 
-    window.addEventListener('keydown', onKeyDown);
     window.addEventListener('paste', onPaste);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('paste', onPaste);
     };
-  }, [clearSelection, setTool, deleteElements, saveSnapshot]);
+  }, []);
 
   // Keep spatial index up to date (debounced for non-eraser updates)
   const debouncedUpdateIndex = useMemo(
@@ -1178,6 +1139,13 @@ export function Canvas() {
         overlayRef.current.height = height * dpr;
         overlayRef.current.style.width = `${width}px`;
         overlayRef.current.style.height = `${height}px`;
+      }
+      if (pastePreviewCanvasRef.current) {
+        pastePreviewCanvasRef.current.width = width * dpr;
+        pastePreviewCanvasRef.current.height = height * dpr;
+        pastePreviewCanvasRef.current.style.width = `${width}px`;
+        pastePreviewCanvasRef.current.style.height = `${height}px`;
+        pastePreviewCanvasRef.current.getContext('2d')?.scale(dpr, dpr);
       }
 
       updateViewport({ width, height });
@@ -1338,6 +1306,55 @@ export function Canvas() {
     y: (sy - viewport.y) / viewport.zoom,
   });
 
+  const drawPastePreview = (screen: Point) => {
+    const canvas = pastePreviewCanvasRef.current;
+    const clipboard = useCanvasStore.getState().clipboard;
+    if (!canvas || !placingCopyRef.current || clipboard.length === 0) return;
+    const boxes = clipboard.map(getElementBBox);
+    const minX = Math.min(...boxes.map((box) => box.minX));
+    const minY = Math.min(...boxes.map((box) => box.minY));
+    const maxX = Math.max(...boxes.map((box) => box.maxX));
+    const maxY = Math.max(...boxes.map((box) => box.maxY));
+    const world = screenToWorld(screen.x, screen.y);
+    const dx = world.x - (minX + maxX) / 2;
+    const dy = world.y - (minY + maxY) / 2;
+    const preview = clipboard.map((el): WhiteboardElement => {
+      const moved = { ...el, x: el.x + dx, y: el.y + dy } as WhiteboardElement;
+      if (moved.type === ShapeType.FREEHAND) {
+        moved.points = moved.points.map((point) => [point[0] + dx, point[1] + dy, point[2]]);
+      } else if (moved.type === ShapeType.CONNECTOR) {
+        const connector = moved as ConnectorElement;
+        connector.startX += dx;
+        connector.endX += dx;
+        connector.startY += dy;
+        connector.endY += dy;
+        connector.controlPoints = connector.controlPoints?.map((point) => ({ x: point.x + dx, y: point.y + dy }));
+      }
+      return moved;
+    });
+    renderCanvas(canvas, preview, new Set(), viewport, { ...grid, enabled: false }, 'transparent');
+  };
+
+  useEffect(() => {
+    const start = () => {
+      if (useCanvasStore.getState().clipboard.length === 0) return;
+      placingCopyRef.current = true;
+      setTool('select');
+      drawPastePreview(lastPointerPos.current);
+    };
+    const cancel = () => {
+      placingCopyRef.current = false;
+      const canvas = pastePreviewCanvasRef.current;
+      canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+    };
+    window.addEventListener('board:place-copy', start);
+    window.addEventListener('board:cancel-copy', cancel);
+    return () => {
+      window.removeEventListener('board:place-copy', start);
+      window.removeEventListener('board:cancel-copy', cancel);
+    };
+  });
+
   // Get all selected elements as array
   const getSelectedElements = () =>
     Array.from(selectedIds)
@@ -1349,6 +1366,15 @@ export function Canvas() {
     const nativeEvent = e.nativeEvent;
 
     if (e.button === 2) return; // ignore right-click
+
+    if (placingCopyRef.current && e.button === 0) {
+      e.preventDefault();
+      useCanvasStore.getState().paste(screenToWorld(e.clientX, e.clientY));
+      placingCopyRef.current = false;
+      const canvas = pastePreviewCanvasRef.current;
+      canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
 
     // Touch gestures and finger-panning are handled by the native listeners
     // above, which run first and have already claimed this contact.
@@ -1453,10 +1479,17 @@ export function Canvas() {
     // Text tool → click to create text element
     if (tool === 'text') {
       // Check if clicking on existing text element
-      const sortedEls = Object.values(elements).sort((a, b) => b.zIndex - a.zIndex);
+      const sortedEls = Object.values(elements)
+        .filter((el) => !el.locked && !(el.type === ShapeType.TEXT && (el as TextElement).containerId))
+        .sort((a, b) => b.zIndex - a.zIndex);
       let hitEl: WhiteboardElement | null = null;
       for (const el of sortedEls) {
-        const box = { minX: el.x, minY: el.y, maxX: el.x + el.width, maxY: el.y + el.height };
+        const box = {
+          minX: Math.min(el.x, el.x + el.width),
+          minY: Math.min(el.y, el.y + el.height),
+          maxX: Math.max(el.x, el.x + el.width),
+          maxY: Math.max(el.y, el.y + el.height),
+        };
         if (isPointInBox(world, box)) { hitEl = el; break; }
       }
 
@@ -1467,26 +1500,44 @@ export function Canvas() {
         return;
       }
 
+      const container = hitEl && ![
+        ShapeType.IMAGE, ShapeType.ICON, ShapeType.STICKY,
+        ShapeType.CONNECTOR, ShapeType.FREEHAND, ShapeType.LINE, ShapeType.ARROW,
+      ].includes(hitEl.type) ? hitEl : null;
+
+      if (container) {
+        const existing = Object.values(elements).find(
+          (el) => el.type === ShapeType.TEXT && (el as TextElement).containerId === container.id
+        ) as TextElement | undefined;
+        if (existing) {
+          selectElements([container.id]);
+          openTextEditor(existing);
+          return;
+        }
+      }
+
       // Create new text element
       const id = uuidv4();
       const newText: TextElement = {
         id,
         type: ShapeType.TEXT,
-        x: world.x,
-        y: world.y,
-        width: 200,
+        x: container ? container.x : world.x,
+        y: container ? container.y : world.y,
+        width: container ? Math.abs(container.width) : 200,
         height: 40,
         rotation: 0,
         locked: false,
-        zIndex: Date.now(),
+        zIndex: container ? container.zIndex + 0.5 : Date.now(),
         style: { ...currentStyle },
         text: '',
         fontSize: 18,
         fontFamily: 'Inter, sans-serif',
         color: currentStyle.stroke,
+        textAlign: container ? 'center' : 'left',
+        containerId: container?.id,
       };
       addElement(newText);
-      selectElements([id]);
+      selectElements([container?.id ?? id]);
       openTextEditor(newText);
       return;
     }
@@ -1650,6 +1701,12 @@ export function Canvas() {
 
   const handlePointerMove = (e: React.PointerEvent) => {
     const nativeEvent = e.nativeEvent;
+
+    if (placingCopyRef.current) {
+      lastPointerPos.current = { x: e.clientX, y: e.clientY };
+      drawPastePreview(lastPointerPos.current);
+      return;
+    }
 
     // Skip rejected (palm) pointers
     if (rejectedPointers.current.has(e.pointerId)) return;
@@ -2717,6 +2774,12 @@ export function Canvas() {
         ref={overlayRef}
         className="absolute inset-0"
         style={{ pointerEvents: 'none', touchAction: 'none' }}
+      />
+
+      <canvas
+        ref={pastePreviewCanvasRef}
+        className="absolute inset-0"
+        style={{ pointerEvents: 'none', opacity: 0.65 }}
       />
 
       {/* Selection box overlay */}

@@ -18,7 +18,6 @@ export function useKeyboardShortcuts() {
   const canUndo = useCanvasStore(state => state.canUndo);
   const canRedo = useCanvasStore(state => state.canRedo);
   const copy = useCanvasStore(state => state.copy);
-  const paste = useCanvasStore(state => state.paste);
   const duplicate = useCanvasStore(state => state.duplicate);
   const updateElement = useCanvasStore(state => state.updateElement);
   const bringToFront = useCanvasStore(state => state.bringToFront);
@@ -121,6 +120,7 @@ export function useKeyboardShortcuts() {
             break;
           case 'escape':
             e.preventDefault();
+            window.dispatchEvent(new Event('board:cancel-copy'));
             clearSelection();
             setTool('select');
             break;
@@ -194,18 +194,24 @@ export function useKeyboardShortcuts() {
             break;
           case 'c':
             e.preventDefault();
-            if (selectedIds.size > 0) copy();
+            if (selectedIds.size > 0) {
+              copy();
+              window.dispatchEvent(new Event('board:place-copy'));
+            }
             break;
           case 'x':
             e.preventDefault();
             if (selectedIds.size > 0) {
+              window.dispatchEvent(new Event('board:cancel-copy'));
               copy();
               deleteElements(Array.from(selectedIds));
             }
             break;
           case 'v':
-            e.preventDefault();
-            paste();
+            if (useCanvasStore.getState().clipboard.length > 0) {
+              e.preventDefault();
+              window.dispatchEvent(new Event('board:place-copy'));
+            }
             break;
           case 'd':
             e.preventDefault();

@@ -37,7 +37,7 @@ export const TOOL_SHORTCUT_MAP: Record<string, string> = {
   [SHORTCUTS.PEN]: ShapeType.FREEHAND,
   [SHORTCUTS.TEXT]: 'text',
   [SHORTCUTS.RECTANGLE]: ShapeType.RECTANGLE,
-  [SHORTCUTS.CIRCLE]: ShapeType.ELLIPSE, // mapping 'o' to ellipse
+  [SHORTCUTS.CIRCLE]: ShapeType.CIRCLE,
   [SHORTCUTS.LINE]: ShapeType.LINE,
   [SHORTCUTS.ARROW]: ShapeType.ARROW,
   [SHORTCUTS.ERASER]: 'eraser',

@@ -745,7 +745,14 @@ export const useCanvasStore = create<CanvasState>()(
     canRedo: () => get().historyIndex < get().history.length - 1,
 
     copy: () => set((state) => {
-      const toCopy = Array.from(state.selectedIds)
+      const copiedIds = new Set(state.selectedIds);
+      Object.values(state.elements).forEach((el) => {
+        if (el.type === ShapeType.TEXT) {
+          const containerId = (el as TextElement).containerId;
+          if (containerId && copiedIds.has(containerId)) copiedIds.add(el.id);
+        }
+      });
+      const toCopy = Array.from(copiedIds)
         .map(id => state.elements[id])
         .filter(Boolean) as WhiteboardElement[];
       state.clipboard = JSON.parse(JSON.stringify(toCopy));
@@ -773,9 +780,12 @@ export const useCanvasStore = create<CanvasState>()(
       // A pasted group stays a group, but under fresh ids — otherwise the copy
       // and the original would be welded into one selection.
       const groupRemap = new Map<string, string>();
+      const elementRemap = new Map(state.clipboard.map((el) => [
+        el.id, `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      ]));
 
       state.clipboard.forEach(el => {
-        const newId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        const newId = elementRemap.get(el.id)!;
         const newEl = {
           ...JSON.parse(JSON.stringify(el)),
           id: newId,
@@ -793,6 +803,10 @@ export const useCanvasStore = create<CanvasState>()(
           conn.startY += dy; conn.endY += dy;
           conn.controlPoints = conn.controlPoints?.map((cp) => ({ x: cp.x + dx, y: cp.y + dy }));
         }
+        if (newEl.type === ShapeType.TEXT && (newEl as TextElement).containerId) {
+          const label = newEl as TextElement;
+          label.containerId = elementRemap.get(label.containerId!) ?? null;
+        }
         if (newEl.groupIds) {
           newEl.groupIds = newEl.groupIds.map((g: string) => {
             let mapped = groupRemap.get(g);
@@ -805,7 +819,14 @@ export const useCanvasStore = create<CanvasState>()(
         }
         newEl.bbox = getElementBBox(newEl);
         state.elements[newId] = newEl;
-        newIds.push(newId);
+        if (newEl.type !== ShapeType.TEXT || !(newEl as TextElement).containerId) newIds.push(newId);
+      });
+      elementRemap.forEach((newId) => {
+        const el = state.elements[newId];
+        if (el?.type !== ShapeType.TEXT) return;
+        const containerId = (el as TextElement).containerId;
+        const container = containerId ? state.elements[containerId] : undefined;
+        if (container) el.zIndex = container.zIndex + 0.5;
       });
       state.selectedIds = new Set(newIds);
     }),
