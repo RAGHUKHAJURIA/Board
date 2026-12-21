@@ -2255,7 +2255,7 @@ export function Canvas() {
   //    Without this, the browser zooms the entire page (sidebar, panels, etc.)
   useEffect(() => {
     const blockBrowserZoom = (e: WheelEvent) => {
-      // Block Ctrl+scroll (browser zoom) and also plain scroll when over canvas
+      // Keep modifier-wheel gestures from zooming the browser page.
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
       }
@@ -2265,31 +2265,23 @@ export function Canvas() {
     return () => document.removeEventListener('wheel', blockBrowserZoom);
   }, []);
 
-  // 2. CANVAS-level handler: translates wheel events into viewport pan / zoom.
-  //    Plain scroll = zoom (smooth, around cursor). Shift+scroll = pan.
-  //    Ctrl+scroll / pinch = also zoom (trackpad). This keeps selection stable.
+  // 2. CANVAS-level handler: scroll pans; Ctrl+scroll zooms around the cursor.
   const handleWheelNative = useCallback((e: WheelEvent) => {
     e.preventDefault();
     e.stopPropagation();
     const vp = useCanvasStore.getState().viewport;
 
-    if (e.shiftKey && !e.ctrlKey && !e.metaKey) {
-      // Shift+scroll → horizontal pan
-      updateViewport({ x: vp.x - e.deltaY, y: vp.y - e.deltaX });
-    } else {
-      // Default scroll / Ctrl+scroll / pinch → smooth zoom around cursor
-      // Use a sensitivity that works well for both mice and trackpads.
-      // Ctrl+scroll (trackpad pinch) sends small deltaY, plain mouse scroll
-      // sends larger deltaY (typically ±100). Normalise both cases.
-      const isTrackpadPinch = e.ctrlKey || e.metaKey;
-      // Trackpads send smaller deltaY continuously, mice send large jumps (e.g. 100-120 per notch)
-      const sensitivity = isTrackpadPinch ? 300 : 1000;
-      const zoomFactor = Math.exp(-e.deltaY / sensitivity);
+    if (e.ctrlKey) {
+      const zoomFactor = Math.exp(-e.deltaY / 300);
       const newZoom = Math.max(0.05, Math.min(vp.zoom * zoomFactor, 10));
       const scale = newZoom / vp.zoom;
       const newX = e.clientX - (e.clientX - vp.x) * scale;
       const newY = e.clientY - (e.clientY - vp.y) * scale;
       updateViewport({ zoom: newZoom, x: newX, y: newY });
+    } else if (e.shiftKey) {
+      updateViewport({ x: vp.x - e.deltaY, y: vp.y - e.deltaX });
+    } else {
+      updateViewport({ x: vp.x - e.deltaX, y: vp.y - e.deltaY });
     }
   }, [updateViewport]);
 

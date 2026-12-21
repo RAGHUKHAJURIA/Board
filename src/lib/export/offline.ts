@@ -85,7 +85,7 @@ export async function buildOfflineHtml({
   <strong>${safeTitle}</strong>
   <span>${elements.length} element${elements.length === 1 ? '' : 's'}</span>
   <span style="flex:1"></span>
-  <span>drag to pan · scroll to zoom</span>
+  <span>drag or scroll to pan · Ctrl+scroll to zoom</span>
   <button id="reset" type="button">Reset view</button>
 </header>
 <div id="stage">${svg}</div>
@@ -130,6 +130,12 @@ export async function buildOfflineHtml({
 
   stage.addEventListener('wheel', function (e) {
     e.preventDefault();
+    if (!e.ctrlKey) {
+      x -= e.shiftKey ? e.deltaY : e.deltaX;
+      y -= e.shiftKey ? e.deltaX : e.deltaY;
+      apply();
+      return;
+    }
     var f = Math.exp(-e.deltaY / 500);
     var next = Math.max(0.05, Math.min(k * f, 20));
     var r = stage.getBoundingClientRect();
