@@ -43,7 +43,7 @@ export function StatusBar() {
     <div
       // Tucked into the bottom-left corner instead of floating across the
       // middle of the canvas, where it sat on top of the drawing.
-      className="fixed left-3 z-40 bg-white/90 dark:bg-[#1a1a1e]/90 backdrop-blur-md border border-zinc-200 dark:border-zinc-800 p-1.5 rounded-xl shadow-lg flex items-center gap-2 max-w-[calc(100vw-24px)] overflow-x-auto no-scrollbar"
+      className="fixed left-3 z-40 bg-white/90 dark:bg-[#1a1a1e]/90 backdrop-blur-md border border-zinc-200 dark:border-zinc-800 p-1 rounded-xl shadow-lg flex items-center gap-1.5 max-w-[calc(100vw-24px)] overflow-x-auto no-scrollbar"
       style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
       // The counts are no longer shown, but automated checks still need to see
       // them; attributes keep that observable without cluttering the bar.
@@ -51,17 +51,17 @@ export function StatusBar() {
       data-elements={Object.keys(elements).length}
       data-selected={selectedIds.size}
     >
-      <div className="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-900/50 rounded-lg p-0.5 px-2">
+      <div className="flex items-center gap-0.5 bg-zinc-100 dark:bg-zinc-900/50 rounded-lg p-0.5 px-1">
         <button
           onClick={() => handleZoom(1 / 1.25)}
           className="p-1 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded text-zinc-500 dark:text-zinc-400 hover:text-foreground"
           title="Zoom Out (Ctrl+-)"
         >
-          <Minus size={14} />
+          <Minus size={12} />
         </button>
         <button
           onClick={resetZoom}
-          className="text-xs font-mono w-14 text-center text-zinc-600 dark:text-zinc-300 hover:text-foreground hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded py-0.5"
+          className="text-[11px] font-mono w-11 text-center text-zinc-600 dark:text-zinc-300 hover:text-foreground hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded py-0.5"
           title="Reset Zoom (Ctrl+0)"
         >
           {Math.round(viewport.zoom * 100)}%
@@ -71,7 +71,7 @@ export function StatusBar() {
           className="p-1 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded text-zinc-500 dark:text-zinc-400 hover:text-foreground"
           title="Zoom In (Ctrl++)"
         >
-          <Plus size={14} />
+          <Plus size={12} />
         </button>
       </div>
 
@@ -79,36 +79,36 @@ export function StatusBar() {
 
       <button
         onClick={zoomToFit}
-        className="p-1.5 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded text-zinc-500 dark:text-zinc-400 hover:text-foreground"
+        className="p-1 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded text-zinc-500 dark:text-zinc-400 hover:text-foreground"
         title="Zoom to Fit (Ctrl+1)"
       >
-        <Maximize size={14} />
+        <Maximize size={12} />
       </button>
 
       {isLost && (
         <button
           onClick={scrollToContent}
-          className="flex items-center gap-1 px-2 py-1.5 rounded bg-foreground text-background text-[11px] font-medium whitespace-nowrap"
+          className="flex items-center gap-1 px-1.5 py-1 rounded bg-foreground text-background text-[10px] font-medium whitespace-nowrap"
           title="Scroll back to content"
         >
-          <Crosshair size={13} /> Back to content
+          <Crosshair size={12} /> Back to content
         </button>
       )}
 
       <button
         onClick={() => updateGrid({ enabled: !grid.enabled })}
-        className={`p-1.5 rounded transition-colors ${grid.enabled ? 'bg-foreground text-background' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800 hover:text-foreground'}`}
+        className={`p-1 rounded transition-colors ${grid.enabled ? 'bg-foreground text-background' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800 hover:text-foreground'}`}
         title="Toggle Grid"
       >
-        <Grid3X3 size={14} />
+        <Grid3X3 size={12} />
       </button>
 
       <button
         onClick={() => updateSnap({ enabled: !snap.enabled })}
-        className={`p-1.5 rounded transition-colors ${snap.enabled ? 'bg-foreground text-background' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800 hover:text-foreground'}`}
+        className={`p-1 rounded transition-colors ${snap.enabled ? 'bg-foreground text-background' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800 hover:text-foreground'}`}
         title="Toggle Snapping"
       >
-        <Magnet size={14} />
+        <Magnet size={12} />
       </button>
     </div>
   );

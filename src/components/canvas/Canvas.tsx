@@ -2439,26 +2439,26 @@ export function Canvas() {
     let textAlign: 'left' | 'center' | 'right' = 'left';
 
     if (el.type === ShapeType.TEXT) {
-      // A bound label is edited over its container, where it is drawn.
+      // Size the editor from the actual lines so it never wraps or clips text
+      // while typing. A bound label stays centred on its container.
       const container = el.containerId ? elements[el.containerId] : undefined;
-      const box = container
-        ? {
-            x: Math.min(container.x, container.x + container.width),
-            y: Math.min(container.y, container.y + container.height),
-            w: Math.abs(container.width),
-            h: Math.abs(container.height),
-          }
-        : { x: el.x, y: el.y, w: el.width, h: el.height };
-
-      screenX = box.x * viewport.zoom + viewport.x;
-      screenY = box.y * viewport.zoom + viewport.y;
-      screenW = Math.max(box.w * viewport.zoom, 100);
-      screenH = Math.max(box.h * viewport.zoom, 40);
       fontSize = el.fontSize || 18;
       fontFamily = el.fontFamily || FONT_FAMILIES[0].value;
       color = el.color || el.style.stroke;
       text = el.text;
       textAlign = container ? 'center' : (el.textAlign ?? 'left');
+      const textBox = layoutText(el, container);
+      screenW = Math.max((textBox.width + 8) * viewport.zoom, 100);
+      screenH = textBox.height * viewport.zoom + 4;
+      if (container) {
+        const centerX = Math.min(container.x, container.x + container.width) + Math.abs(container.width) / 2;
+        const centerY = Math.min(container.y, container.y + container.height) + Math.abs(container.height) / 2;
+        screenX = centerX * viewport.zoom + viewport.x - screenW / 2;
+        screenY = centerY * viewport.zoom + viewport.y - screenH / 2;
+      } else {
+        screenX = el.x * viewport.zoom + viewport.x;
+        screenY = el.y * viewport.zoom + viewport.y;
+      }
     } else if (el.type === ShapeType.STICKY) {
       // Edit in place, inside the paper, with the note's own padding.
       const pad = 12;
@@ -2519,11 +2519,11 @@ export function Canvas() {
       resize: 'none',
       padding: 0,
       margin: 0,
-      overflow: 'hidden',
+      overflow: el.type === ShapeType.STICKY ? 'auto' : 'hidden',
       zIndex: 9999,
       lineHeight,
       textAlign,
-      whiteSpace: 'pre-wrap',
+      whiteSpace: el.type === ShapeType.STICKY ? 'pre-wrap' : 'pre',
       // Caret only — the selection highlight would otherwise be the only thing
       // separating the editor from the drawing.
       caretColor: color,
@@ -2562,6 +2562,13 @@ export function Canvas() {
       if (fresh) openTextEditor(fresh as ConnectorElement, false);
     } else if (el.type === ShapeType.STICKY) {
       updateElement(textEditingId, { text: value });
+    } else if (el.type === ShapeType.TEXT) {
+      const textEl = el as TextElement;
+      const container = textEl.containerId ? useCanvasStore.getState().elements[textEl.containerId] : undefined;
+      const { width, height } = layoutText({ ...textEl, text: value }, container);
+      updateElement(textEditingId, { text: value, width: container ? Math.abs(container.width) : width, height });
+      const fresh = useCanvasStore.getState().elements[textEditingId];
+      if (fresh) openTextEditor(fresh as TextElement, false);
     }
   };
 
@@ -2858,6 +2865,7 @@ export function Canvas() {
         <textarea
           ref={textAreaRef}
           style={textEditorStyle}
+          wrap={elements[textEditingId]?.type === ShapeType.STICKY ? 'soft' : 'off'}
           onBlur={commitTextEdit}
           onChange={handleTextEditorInput}
           onKeyDown={(e) => {

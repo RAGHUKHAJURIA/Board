@@ -98,18 +98,16 @@ export function wrapText(
   return out;
 }
 
-/** The lines and box a text element should be drawn with. */
+/** Text breaks only at explicit newlines; the box grows with its longest line. */
 export function layoutText(
   el: TextElement,
-  container?: { x: number; y: number; width: number; height: number }
+  _container?: { x: number; y: number; width: number; height: number }
 ): { lines: string[]; width: number; height: number; lineHeight: number } {
   const fontSize = el.fontSize || 18;
   const fontFamily = el.fontFamily || FONT_FAMILIES[0].value;
   const lineHeight = fontSize * LINE_HEIGHT;
 
-  const lines = container
-    ? wrapText(el.text || '', Math.abs(container.width) - CONTAINER_PADDING * 2, fontSize, fontFamily)
-    : (el.text || '').split('\n');
+  const lines = (el.text || '').split('\n');
 
   const width = Math.max(0, ...lines.map((l) => measureLine(l, fontSize, fontFamily)));
   return { lines, width, height: lines.length * lineHeight, lineHeight };

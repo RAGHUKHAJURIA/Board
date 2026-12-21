@@ -12,7 +12,7 @@
  * text.ts — which is exactly the path that has to stay sane on the server.
  */
 import assert from 'node:assert';
-import { wrapText, measureLine } from './text.js';
+import { wrapText, measureLine, layoutText } from './text.js';
 
 const FONT = 'Inter, sans-serif';
 
@@ -44,6 +44,12 @@ function main() {
 
   // Degenerate width must not loop forever or drop text.
   assert.deepEqual(wrapText('hi', 0, size, FONT), ['hi']);
+
+  // A shape label stays on one line until the user explicitly presses Enter.
+  const label = { text: 'a long label', fontSize: size, fontFamily: FONT } as Parameters<typeof layoutText>[0];
+  const container = { x: 0, y: 0, width: 24, height: 30 };
+  assert.deepEqual(layoutText(label, container).lines, ['a long label']);
+  assert.deepEqual(layoutText({ ...label, text: 'first\nsecond' }, container).lines, ['first', 'second']);
 
   console.log('text: all assertions passed');
 }

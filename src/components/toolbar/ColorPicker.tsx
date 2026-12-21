@@ -8,8 +8,8 @@ interface ColorPickerProps {
   label?: string;
   allowTransparent?: boolean;
   position?: 'bottom' | 'right' | 'left' | 'top';
-  /** 'sm' = default small swatch button, 'lg' = bigger rounded button */
-  size?: 'sm' | 'lg';
+  /** Swatch button size; the picker panel stays full size for md and lg. */
+  size?: 'sm' | 'md' | 'lg';
 }
 
 export const PRESET_COLORS = [
@@ -102,9 +102,9 @@ export function ColorPicker({ color, onChange, label, allowTransparent, position
 
   const transparentSelected = color === 'transparent';
 
-  const isLg = size === 'lg';
+  const isLg = size !== 'sm';
   const btnClass = isLg
-    ? 'w-8 h-8 rounded-xl shadow-md border-2 border-zinc-300 dark:border-zinc-300 dark:border-zinc-700 overflow-hidden relative cursor-pointer hover:scale-105 active:scale-95 transition-all'
+    ? `${size === 'md' ? 'w-7 h-7' : 'w-8 h-8'} rounded-xl shadow-md border-2 border-zinc-300 dark:border-zinc-700 overflow-hidden relative cursor-pointer hover:scale-105 active:scale-95 transition-all`
     : 'w-6 h-6 rounded-md shadow-sm border border-zinc-300 dark:border-zinc-700 overflow-hidden relative cursor-pointer';
 
   // Determine swatch sizes based on context:

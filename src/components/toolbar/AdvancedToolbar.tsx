@@ -356,13 +356,13 @@ function QuickColors({
     <div
       // 2×2 when vertical. Five stacked swatches — let alone the two strips
       // this had either side of the pen — ran the toolbar off the screen.
-      className={`${vertical ? 'grid grid-cols-2 place-items-center py-1' : 'flex flex-row items-center px-1'} gap-1 shrink-0`}
+      className={`${vertical ? 'grid grid-cols-2 place-items-center py-1' : 'flex flex-row items-center px-0.5'} gap-0.5 shrink-0`}
     >
       {QUICK_COLORS.map((c) => (
         <button
           key={c}
           onClick={(e) => { e.stopPropagation(); onColor(c); }}
-          className={`w-3.5 h-3.5 rounded-full border transition-transform ${
+          className={`w-3 h-3 rounded-full border transition-transform ${
             stroke === c
               ? 'border-foreground scale-125 shadow-[0_0_0_1.5px_var(--foreground)]'
               : 'border-zinc-300 dark:border-zinc-600 hover:scale-110'
@@ -439,12 +439,12 @@ function ShapePicker({
           onPick(activeShape.id);
           setOpen((v) => !v);
         }}
-        className={`p-1.5 rounded transition-colors relative shrink-0 flex items-center justify-center ${
+        className={`p-1 rounded transition-colors relative shrink-0 flex items-center justify-center ${
           isActive ? 'bg-foreground text-background' : 'text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800'
         }`}
         title="Shapes"
       >
-        <Icon size={18} />
+        <Icon size={16} />
         {/* Corner nub marking this as a group of tools */}
         <span className="absolute bottom-0.5 right-0.5 w-1 h-1 rounded-full bg-current opacity-50" />
       </button>
@@ -706,12 +706,12 @@ export function AdvancedToolbar() {
       <button
         key={t.id}
         onClick={handleClick}
-        className={`p-1.5 rounded transition-colors relative group shrink-0 flex items-center justify-center ${
+        className={`p-1 rounded transition-colors relative group shrink-0 flex items-center justify-center ${
           isActive ? 'bg-foreground text-background' : 'text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800'
         }`}
         title={t.label}
       >
-        <Icon size={18} />
+        <Icon size={16} />
         <div className={`${tooltipClass} bg-zinc-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50`}>
           {t.label}
         </div>
@@ -782,7 +782,7 @@ export function AdvancedToolbar() {
           dragMomentum={false}
           className="fixed left-3 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-lg p-1 flex flex-col gap-0.5 z-50 pointer-events-auto outline-none overflow-y-auto no-scrollbar"
           style={{
-            width: '46px',
+            width: '42px',
             // Vertically centred via auto margins rather than a translate:
             // framer-motion drives dragging through `transform`, so a
             // translateY(-50%) here would be wiped out on the first drag and
@@ -849,7 +849,7 @@ export function AdvancedToolbar() {
                 color={currentStyle.stroke}
                 onChange={handleColorChange}
                 position="right"
-                size="lg"
+                size="md"
               />
             </div>
           </div>
@@ -870,7 +870,7 @@ export function AdvancedToolbar() {
         dragControls={dragControls}
         dragListener={false}
         dragMomentum={false}
-        className="fixed left-0 right-0 mx-auto bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-lg px-1.5 py-1 flex flex-row items-center gap-0.5 z-50 pointer-events-auto outline-none max-w-[calc(100vw-16px)] overflow-x-auto no-scrollbar"
+        className="fixed left-0 right-0 mx-auto bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-lg px-1 py-0.5 flex flex-row items-center gap-0.5 z-50 pointer-events-auto outline-none max-w-[calc(100vw-16px)] overflow-x-auto no-scrollbar"
         // Sits above the status bar and clear of the home indicator. The status
         // bar is ~44px tall, so 72px keeps a gap on a phone without floating in
         // the middle of the canvas.
@@ -901,19 +901,19 @@ export function AdvancedToolbar() {
           {/* Undo/Redo */}
           <button
             onClick={() => canUndo && undo()}
-            className={`p-1.5 rounded transition-colors shrink-0 ${canUndo ? 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800' : 'text-zinc-300 dark:text-zinc-700 cursor-not-allowed'}`}
+            className={`p-1 rounded transition-colors shrink-0 ${canUndo ? 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800' : 'text-zinc-300 dark:text-zinc-700 cursor-not-allowed'}`}
             title="Undo (Ctrl+Z)"
             disabled={!canUndo}
           >
-            <Undo2 size={16} />
+            <Undo2 size={14} />
           </button>
           <button
             onClick={() => canRedo && redo()}
-            className={`p-1.5 rounded transition-colors shrink-0 ${canRedo ? 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800' : 'text-zinc-300 dark:text-zinc-700 cursor-not-allowed'}`}
+            className={`p-1 rounded transition-colors shrink-0 ${canRedo ? 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800' : 'text-zinc-300 dark:text-zinc-700 cursor-not-allowed'}`}
             title="Redo (Ctrl+Y)"
             disabled={!canRedo}
           >
-            <Redo2 size={16} />
+            <Redo2 size={14} />
           </button>
 
           <div className="h-5 w-px bg-zinc-200 dark:bg-zinc-800 mx-0.5 shrink-0" />
@@ -931,7 +931,7 @@ export function AdvancedToolbar() {
               color={currentStyle.stroke}
               onChange={handleColorChange}
               position="top"
-              size="lg"
+              size="md"
             />
           </div>
         </div>

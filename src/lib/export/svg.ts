@@ -171,8 +171,7 @@ function appendFreehand(group: SVGGElement, el: FreehandElement) {
 
 function appendText(group: SVGGElement, el: TextElement, container?: WhiteboardElement) {
   const fontSize = el.fontSize || 18;
-  // Same wrapping and centring the canvas uses, so a bound label exports in
-  // the middle of its shape rather than at the element's stale x/y.
+  // Match canvas line breaks and centre a bound label in its shape.
   const { lines, width, lineHeight, height } = layoutText(el, container);
 
   let originX = el.x;
